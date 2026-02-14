@@ -1,0 +1,421 @@
+ <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lluvia de Palabras ❤️</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            background: #0a0015;
+        }
+        
+        .rain-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 30% 40%, rgba(138, 43, 226, 0.3) 0%, rgba(75, 0, 130, 0.2) 20%, transparent 60%),
+                        radial-gradient(ellipse at 70% 60%, rgba(147, 51, 234, 0.25) 0%, transparent 50%),
+                        radial-gradient(ellipse at 50% 50%, rgba(75, 0, 130, 0.15) 0%, transparent 70%);
+            background-color: #0a0015;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+        
+        .dot {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #b366ff;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        
+        @keyframes flicker {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.9; }
+        }
+        
+        .dot.flickering {
+            animation: flicker 2s ease-in-out infinite;
+        }
+        
+        .word {
+            position: absolute;
+            font-weight: 400;
+            white-space: nowrap;
+            cursor: pointer;
+            color: #ffffff;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+            filter: none;
+            transition: all 0.2s ease;
+            user-select: none;
+            z-index: 10;
+        }
+        
+        .word:hover {
+            transform: scale(1.1);
+            text-shadow: 0 0 15px rgba(255,255,255,0.8);
+        }
+        
+        .word.far {
+            opacity: 0.2;
+            font-size: 8px;
+        }
+        
+        .word.mid {
+            opacity: 0.5;
+            font-size: 16px;
+        }
+        
+        .word.near {
+            opacity: 1;
+            font-size: 28px;
+        }
+
+        /* Estilo para los mensajes emergentes */
+        .mensaje-popup {
+            position: fixed;
+            background: rgba(20, 0, 30, 0.95);
+            border: 2px solid #b366ff;
+            border-radius: 20px;
+            padding: 20px 30px;
+            color: white;
+            font-size: 24px;
+            text-align: center;
+            max-width: 400px;
+            z-index: 9999;
+            box-shadow: 0 0 50px rgba(179, 102, 255, 0.5);
+            backdrop-filter: blur(5px);
+            animation: aparecer 0.3s ease;
+            transform-origin: center;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .mensaje-popup:active {
+            cursor: grabbing;
+            opacity: 0.95;
+        }
+
+        @keyframes aparecer {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .mensaje-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(179, 102, 255, 0.3);
+            font-size: 14px;
+            color: #b366ff;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            background: rgba(179, 102, 255, 0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.2s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(179, 102, 255, 0.5);
+            transform: scale(1.1);
+        }
+
+        .info {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            color: rgba(255,255,255,0.3);
+            font-size: 14px;
+            z-index: 1000;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <main id="rain-container" class="rain-container"></main>
+    <div class="info">✨ Toca las palabras con emojis - Los mensajes se pueden arrastrar ✨</div>
+
+    <script>
+        // ===== TUS 5 MENSAJES =====
+        const mensajesEspeciales = {
+            'te amooo❤️‍🩹': "Lejos o cerca solo tu tienes mi corazón, mi atención, mis sentimientos y principalmente todo mi amorr🌹 ❤️‍🩹",
+            'muchisisisisimooo😖': "Existe mucha comida en el mundo pero solo tu eres mi platillo favorito🫠🥴",
+            'mi amorchitoo🫠': "Yo siempre te encontrare entre las estrellas por que eres mi luna🌙🥺",
+            'cachetonaa🥰': "Para ti mi amorr la mejor noviecita del mundo❤️‍🩹✨🫠",
+            'mi mujeer🥴': "Me muero por ti y soy muy feliz a tu lado siempre😖 🥰 🥺"
+        };
+
+        // TUS PALABRAS ORIGINALES
+        const palabrasLluvia = [
+            'te amooo❤️‍🩹',
+            'muchisisisisimooo😖',
+            'mi amorchitoo🫠',
+            'cachetonaa🥰',
+            'mi mujeer🥴',
+            'MI pollitaaa',
+            'Mi amorr',
+            'mamiii',
+            'mi princesa'
+        ];
+
+        // TUS EMOJIS ORIGINALES
+        const emojis = ['🥰', '😘', '😍', '🫦', '🌹', '❤️‍🩹', '⭐', '💫', '✨'];
+
+        let mensajeArrastrando = null;
+        let toqueProcesado = false; // Variable para evitar doble ejecución
+
+        function crearFondoNebulosa() {
+            const container = document.getElementById('rain-container');
+            for (let i = 0; i < 150; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot flickering';
+                dot.style.left = Math.random() * 100 + '%';
+                dot.style.top = Math.random() * 100 + '%';
+                dot.style.animationDelay = Math.random() * 2 + 's';
+                container.appendChild(dot);
+            }
+        }
+
+        function hacerArrastrable(elemento) {
+            let offsetX, offsetY;
+
+            function startDrag(clientX, clientY) {
+                const rect = elemento.getBoundingClientRect();
+                offsetX = clientX - rect.left;
+                offsetY = clientY - rect.top;
+                
+                mensajeArrastrando = elemento;
+                elemento.style.cursor = 'grabbing';
+                elemento.style.transition = 'none';
+            }
+
+            // Mouse events
+            elemento.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                startDrag(e.clientX, e.clientY);
+            });
+
+            // Touch events
+            elemento.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                startDrag(touch.clientX, touch.clientY);
+            }, { passive: false });
+
+            // Mover con mouse
+            document.addEventListener('mousemove', (e) => {
+                if (mensajeArrastrando === elemento) {
+                    e.preventDefault();
+                    
+                    let newX = e.clientX - offsetX;
+                    let newY = e.clientY - offsetY;
+                    
+                    const maxX = window.innerWidth - elemento.offsetWidth;
+                    const maxY = window.innerHeight - elemento.offsetHeight;
+                    
+                    newX = Math.max(0, Math.min(newX, maxX));
+                    newY = Math.max(0, Math.min(newY, maxY));
+                    
+                    elemento.style.left = newX + 'px';
+                    elemento.style.top = newY + 'px';
+                }
+            });
+
+            // Mover con touch
+            document.addEventListener('touchmove', (e) => {
+                if (mensajeArrastrando === elemento) {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    
+                    let newX = touch.clientX - offsetX;
+                    let newY = touch.clientY - offsetY;
+                    
+                    const maxX = window.innerWidth - elemento.offsetWidth;
+                    const maxY = window.innerHeight - elemento.offsetHeight;
+                    
+                    newX = Math.max(0, Math.min(newX, maxX));
+                    newY = Math.max(0, Math.min(newY, maxY));
+                    
+                    elemento.style.left = newX + 'px';
+                    elemento.style.top = newY + 'px';
+                }
+            }, { passive: false });
+
+            function stopDrag() {
+                if (mensajeArrastrando === elemento) {
+                    mensajeArrastrando = null;
+                    elemento.style.cursor = 'grab';
+                    elemento.style.transition = '';
+                }
+            }
+
+            document.addEventListener('mouseup', stopDrag);
+            document.addEventListener('touchend', stopDrag);
+            document.addEventListener('touchcancel', stopDrag);
+        }
+
+        function mostrarMensaje(textoPalabra, x, y) {
+            const mensaje = mensajesEspeciales[textoPalabra];
+            
+            if (mensaje) {
+                const popup = document.createElement('div');
+                popup.className = 'mensaje-popup';
+                popup.style.left = (x - 200) + 'px';
+                popup.style.top = (y - 100) + 'px';
+                popup.style.cursor = 'grab';
+                
+                const header = document.createElement('div');
+                header.className = 'mensaje-header';
+                header.innerHTML = `
+                    <span>💫 Mensaje especial 💫</span>
+                    <button class="close-btn" onclick="this.parentElement.parentElement.remove()">×</button>
+                `;
+                
+                const contenido = document.createElement('div');
+                contenido.textContent = mensaje;
+                
+                popup.appendChild(header);
+                popup.appendChild(contenido);
+                
+                document.body.appendChild(popup);
+                hacerArrastrable(popup);
+                
+                setTimeout(() => {
+                    if (popup.parentNode) {
+                        popup.style.animation = 'aparecer 0.3s ease reverse';
+                        setTimeout(() => popup.remove(), 300);
+                    }
+                }, 8000);
+            }
+        }
+
+        function crearElementoCaida() {
+            const container = document.getElementById('rain-container');
+            if (!container) return;
+            
+            const esEmoji = Math.random() > 0.5;
+            let texto;
+            
+            if (esEmoji) {
+                texto = emojis[Math.floor(Math.random() * emojis.length)];
+            } else {
+                texto = palabrasLluvia[Math.floor(Math.random() * palabrasLluvia.length)];
+            }
+            
+            const elemento = document.createElement('div');
+            elemento.className = 'word far';
+            elemento.textContent = texto;
+            elemento.style.color = '#ffffff';
+            
+            const startX = Math.random() * container.clientWidth;
+            const startY = -50;
+            
+            elemento.style.left = startX + 'px';
+            elemento.style.top = startY + 'px';
+            
+            container.appendChild(elemento);
+            
+            const speed = 0.8 + Math.random() * 1.7;
+            let y = startY;
+            
+            function actualizarClaseProfundidad(profundidad) {
+                elemento.classList.remove('far', 'mid', 'near');
+                if (profundidad < 0.33) {
+                    elemento.classList.add('far');
+                } else if (profundidad < 0.66) {
+                    elemento.classList.add('mid');
+                } else {
+                    elemento.classList.add('near');
+                }
+            }
+            
+            function animar() {
+                y += speed;
+                const profundidad = y / container.clientHeight;
+                
+                actualizarClaseProfundidad(profundidad);
+                elemento.style.top = y + 'px';
+                elemento.style.zIndex = Math.floor(profundidad * 1000);
+                
+                if (y < container.clientHeight + 50) {
+                    requestAnimationFrame(animar);
+                } else {
+                    elemento.remove();
+                }
+            }
+            
+            // UN SOLO EVENTO para manejar click y touch
+            function manejarActivacion(e, clientX, clientY) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Evitar doble ejecución
+                if (toqueProcesado) return;
+                toqueProcesado = true;
+                
+                mostrarMensaje(elemento.textContent, clientX, clientY);
+                elemento.style.animation = 'aparecer 0.2s ease reverse';
+                setTimeout(() => elemento.remove(), 200);
+                
+                // Resetear la bandera después
+                setTimeout(() => {
+                    toqueProcesado = false;
+                }, 300);
+            }
+            
+            // Evento click para PC
+            elemento.addEventListener('click', (e) => {
+                manejarActivacion(e, e.clientX, e.clientY);
+            });
+            
+            // Evento touch para móvil
+            elemento.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                manejarActivacion(e, touch.clientX, touch.clientY);
+            }, { passive: false });
+            
+            animar();
+        }
+
+        function iniciarLluvia() {
+            crearFondoNebulosa();
+            
+            for (let i = 0; i < 8; i++) {
+                setTimeout(crearElementoCaida, i * 300);
+            }
+            
+            setInterval(crearElementoCaida, 1200);
+        }
+
+        window.addEventListener('load', iniciarLluvia);
+    </script>
+</body>
+  </html>                                       
